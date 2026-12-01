@@ -43,12 +43,12 @@ class VehiculeCRUDViewTests(TestCase):
                 'immatriculation': '190 TUN 5555',
                 'type_vehicule': 'fourgon',
                 'capacite_kg': 2500,
-                'entreprise': self.entreprise.pk,
             },
             follow=True,
         )
         self.assertEqual(res.status_code, 200)
-        self.assertTrue(Vehicule.objects.filter(immatriculation='190 TUN 5555').exists())
+        vehicule = Vehicule.objects.get(immatriculation='190 TUN 5555')
+        self.assertEqual(vehicule.entreprise, self.entreprise)
 
     def test_update_vehicule(self):
         res = self.client.post(
@@ -57,13 +57,35 @@ class VehiculeCRUDViewTests(TestCase):
                 'immatriculation': '180 TUN 4321',
                 'type_vehicule': 'fourgon',
                 'capacite_kg': 3000,
-                'entreprise': self.entreprise.pk,
             },
             follow=True,
         )
         self.assertEqual(res.status_code, 200)
         self.vehicule.refresh_from_db()
         self.assertEqual(self.vehicule.capacite_kg, 3000)
+
+    def test_autre_transporteur_cannot_update_or_delete_vehicule(self):
+        autre_user = Utilisateur(
+            username="autre_transp",
+            email="autre.transp@gmail.com",
+            roles="transporteur",
+        )
+        autre_user.set_password("Password123!")
+        autre_user.save()
+        Entreprise.objects.create(
+            gerant=autre_user,
+            raison_sociale="Autre Transporteur SA",
+            matricule_fiscal="7654321AAM888",
+            type_entreprise="transporteur",
+            adresse="Avenue Habib Bourguiba, 1000 Tunis, Tunisie",
+        )
+        self.client.force_login(autre_user)
+
+        res_update = self.client.get(reverse('vehicules:update', args=[self.vehicule.pk]))
+        res_delete = self.client.post(reverse('vehicules:delete', args=[self.vehicule.pk]))
+        self.assertEqual(res_update.status_code, 404)
+        self.assertEqual(res_delete.status_code, 404)
+        self.assertTrue(Vehicule.objects.filter(pk=self.vehicule.pk).exists())
 
     def test_delete_vehicule(self):
         res = self.client.post(

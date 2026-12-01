@@ -196,7 +196,34 @@ class OffreCRUDViewTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "350.00")
 
+    def test_create_offre_as_transporteur(self):
+        self.client.force_login(self.user_tr)
+        # Supprimer l'offre existante pour éviter le doublon 'proposee'
+        self.offre.delete()
+        res = self.client.post(
+            reverse('offres:create'),
+            {
+                'expedition': self.expedition.pk,
+                'vehicule': self.vehicule.pk,
+                'prix': '420.00',
+                'delai_jours': 3,
+            },
+            follow=True,
+        )
+        self.assertEqual(res.status_code, 200)
+        offre = Offre.objects.get(prix=Decimal('420.00'))
+        self.assertEqual(offre.transporteur, self.transporteur)
+
+    def test_chargeur_cannot_create_or_delete_offre(self):
+        # self.user_ch est déjà connecté (chargeur)
+        res_create = self.client.get(reverse('offres:create'))
+        res_delete = self.client.post(reverse('offres:delete', args=[self.offre.pk]))
+        self.assertEqual(res_create.status_code, 403)
+        self.assertEqual(res_delete.status_code, 403)
+        self.assertTrue(Offre.objects.filter(pk=self.offre.pk).exists())
+
     def test_delete_offre(self):
+        self.client.force_login(self.user_tr)
         res = self.client.post(
             reverse('offres:delete', args=[self.offre.pk]),
             follow=True,

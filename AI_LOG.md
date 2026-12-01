@@ -18,7 +18,7 @@
 
 ## Entrée 2026-10-27
 - Outil IA utilisé : Antigravity / Gemini 3.8 Flash
-- Prompt : « ANALYSE LES FICHIER PROPERLY ET TERMINER LES PARTIES MANQUANTES DU LENONCE EN RESPECTANT LE CODE DE L'ENSEIGNANT » (Workshop Python Framework Partie Admin — TransConnect)
+RESPECTANT LE CODE DE L'ENSEIGNANT » (Workshop Python Framework Partie Admin — TransConnect)
 - Sortie obtenue (résumé) :
   1. Audit complet des 4 applications (`EntrepriseApp`, `VehiculesApp`, `ExpeditionApp`, `OffreApp`) et comparaison avec les 8 pages du sujet.
   2. Complétion de `admin.py` dans chaque application :
@@ -32,5 +32,4 @@
      - Configuration du branding TransConnect (`site_header`, `site_title`, `index_title`).
   3. Création de la commande de gestion `EntrepriseApp/management/commands/seed_demo.py` pour générer le jeu de données démo (`EXP-26-00001` et `EXP-26-00002`) et test de la manipulation à risque de la Section VII.
   4. Réalisation du Tableau de Bord de Contrôle d'Intégrité (Section VIII) accessible via `/admin/health-check/` avec surcharge de `get_urls()` sur le site admin, 6 contrôles ORM (sans boucle Python), template personnalisé et rédaction du rapport complet `RAPPORT_INTEGRITE.md`.
-- Écarts et pièges identifiés vs ORM en masse :
-  - L'assistant a été interrogé sur la mise en œuvre de requêtes en masse et a spontanément pu privilégier `.update()`. L'obligation d'utiliser `annotate()` / `Count()` et d'éviter les contournements de `save()` a été rigoureusement respectée pour garantir la cohérence des règles métier du workshop Models.
+

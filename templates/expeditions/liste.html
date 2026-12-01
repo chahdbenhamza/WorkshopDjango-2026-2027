@@ -7,9 +7,11 @@
         <h1>Expéditions publiées</h1>
         <p class="muted">Découvrez les expéditions disponibles.</p>
     </div>
+    {% if user.is_authenticated %}
     <a class="button button-primary" href="{% url 'expeditions:create' %}">
         <span aria-hidden="true">＋</span> Ajouter une expédition
     </a>
+    {% endif %}
 </section>
 {% if expeditions %}
 <div class="shipment-list">

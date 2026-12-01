@@ -28,10 +28,23 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>
                 Expéditions
             </a>
-            <a href="{% url 'vehicules:list' %}">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
-                Véhicules
-            </a>
+            {% if user.is_authenticated and user.entreprise.type_entreprise == 'chargeur' %}
+                <a href="{% url 'expeditions:create' %}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Publier une expédition
+                </a>
+            {% endif %}
+            {% if user.is_authenticated and user.entreprise.type_entreprise == 'transporteur' %}
+                <a href="{% url 'vehicules:list' %}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+                    Mes véhicules
+                </a>
+            {% else %}
+                <a href="{% url 'vehicules:list' %}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+                    Véhicules
+                </a>
+            {% endif %}
             <a href="{% url 'offres:list' %}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                 Offres

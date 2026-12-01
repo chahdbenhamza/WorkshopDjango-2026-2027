@@ -10,6 +10,8 @@
 <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="button button-primary">Se connecter</button>
 </form>
+<p>Pas encore de compte ? <a href="{% url 'register' %}">Créer un compte</a></p>
 {% endblock %}

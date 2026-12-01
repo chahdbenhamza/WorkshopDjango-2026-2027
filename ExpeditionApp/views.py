@@ -1,8 +1,9 @@
 from django.shortcuts import render, get_object_or_404
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+# from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import CreateView, ListView, UpdateView, DeleteView, DetailView
 from django.urls import reverse_lazy
+from EntrepriseApp.mixins import ChargeurRequisMixin
 from .models import Expedition
 from .forms import ExpeditionForm
 
@@ -33,24 +34,49 @@ from .forms import ExpeditionForm
 #     context_object_name='expeditions'
 #     def get_queryset(self):
 #         return Expedition.objects.filter(statut='publiee').select_related('entreprise').order_by('-created_at')
+#
+# class expeditionsCreateView(LoginRequiredMixin, CreateView):
+#     model = Expedition
+#     template_name = 'expeditions/form.html'
+#     # fields='__all__'
+#     form_class = ExpeditionForm
+#     success_url = reverse_lazy('expeditions:list')
+#
+# class ListExpeditionView(LoginRequiredMixin, ListView): ...
+# class ExpeditionDetailView(LoginRequiredMixin, DetailView): ...
+# class ExpeditionUpdateView(LoginRequiredMixin, UpdateView): ...
+# class ExpeditionDeleteView(LoginRequiredMixin, DeleteView): ...
 # =====================================================================
+
+
+# --- Mixin d'appartenance (Section IX) ---
+
+class ExpeditionsDeMonEntrepriseMixin:
+    def get_queryset(self):
+        return Expedition.objects.filter(entreprise=self.request.user.entreprise)
 
 
 # --- Vues génériques CBV (CRUD) ---
 
-class expeditionsCreateView(LoginRequiredMixin, CreateView):
+class expeditionsCreateView(ChargeurRequisMixin, CreateView):
     model = Expedition
     template_name = 'expeditions/form.html'
     # fields='__all__'
     form_class = ExpeditionForm
     success_url = reverse_lazy('expeditions:list')
 
+    def form_valid(self, form):
+        form.instance.entreprise = self.request.user.entreprise
+        if form.instance.statut == 'publiée':
+            form.instance.statut = 'publiee'
+        return super().form_valid(form)
+
 
 # Alias avec convention de nommage standard
 ExpeditionCreateView = expeditionsCreateView
 
 
-class ListExpeditionView(LoginRequiredMixin, ListView):
+class ListExpeditionView(ListView):
     model = Expedition
     template_name = 'expeditions/liste.html'
     context_object_name = 'expeditions'
@@ -63,7 +89,7 @@ class ListExpeditionView(LoginRequiredMixin, ListView):
 ExpeditionListView = ListExpeditionView
 
 
-class ExpeditionDetailView(LoginRequiredMixin, DetailView):
+class ExpeditionDetailView(DetailView):
     model = Expedition
     template_name = 'expeditions/detail.html'
     context_object_name = 'expedition'
@@ -80,14 +106,14 @@ class ExpeditionDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class ExpeditionUpdateView(LoginRequiredMixin, UpdateView):
+class ExpeditionUpdateView(ChargeurRequisMixin, ExpeditionsDeMonEntrepriseMixin, UpdateView):
     model = Expedition
     form_class = ExpeditionForm
     template_name = 'expeditions/form.html'
     success_url = reverse_lazy('expeditions:list')
 
 
-class ExpeditionDeleteView(LoginRequiredMixin, DeleteView):
+class ExpeditionDeleteView(ChargeurRequisMixin, ExpeditionsDeMonEntrepriseMixin, DeleteView):
     model = Expedition
     # form_class = ExpeditionForm
     template_name = 'expeditions/confirm_delete.html'

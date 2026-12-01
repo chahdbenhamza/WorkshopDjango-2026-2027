@@ -179,9 +179,16 @@ class ExpeditionCRUDViewTests(TestCase):
 
     def test_expedition_pages_require_login(self):
         anonymous_client = Client()
-        protected_urls = [
+        public_urls = [
             reverse('expeditions:liste_expeditions'),
             reverse('expeditions:detail', args=[self.expedition.reference]),
+        ]
+        for url in public_urls:
+            with self.subTest(url=url):
+                response = anonymous_client.get(url)
+                self.assertEqual(response.status_code, 200)
+
+        protected_urls = [
             reverse('expeditions:create'),
             reverse('expeditions:update', args=[self.expedition.pk]),
             reverse('expeditions:delete', args=[self.expedition.pk]),
@@ -192,3 +199,26 @@ class ExpeditionCRUDViewTests(TestCase):
                 response = anonymous_client.get(url)
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(response.url.startswith(reverse('login')))
+
+    def test_autre_chargeur_cannot_update_or_delete_expedition(self):
+        autre_user = Utilisateur(
+            username="autre_chargeur",
+            email="autre.chargeur@gmail.com",
+            roles="chargeur",
+        )
+        autre_user.set_password("Password123!")
+        autre_user.save()
+        Entreprise.objects.create(
+            gerant=autre_user,
+            raison_sociale="Autre Chargeur SA",
+            matricule_fiscal="7654321AAM777",
+            type_entreprise="chargeur",
+            adresse="Avenue Habib Bourguiba, 1000 Tunis, Tunisie",
+        )
+        self.client.force_login(autre_user)
+
+        res_update = self.client.get(reverse('expeditions:update', args=[self.expedition.pk]))
+        res_delete = self.client.post(reverse('expeditions:delete', args=[self.expedition.pk]))
+        self.assertEqual(res_update.status_code, 404)
+        self.assertEqual(res_delete.status_code, 404)
+        self.assertTrue(Expedition.objects.filter(pk=self.expedition.pk).exists())
