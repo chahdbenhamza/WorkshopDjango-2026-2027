@@ -7,7 +7,7 @@
         <h1>Expéditions publiées</h1>
         <p class="muted">Découvrez les expéditions disponibles.</p>
     </div>
-    {% if user.is_authenticated %}
+    {% if user.is_authenticated and user.entreprise.type_entreprise == 'chargeur' %}
     <a class="button button-primary" href="{% url 'expeditions:create' %}">
         <span aria-hidden="true">＋</span> Ajouter une expédition
     </a>

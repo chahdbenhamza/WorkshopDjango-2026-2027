@@ -1,6 +1,9 @@
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.utils.crypto import get_random_string
 from EntrepriseApp.models import Utilisateur, Entreprise
+
+TEST_PASSWORD = get_random_string(24)
 
 
 class EntrepriseCRUDViewTests(TestCase):
@@ -11,7 +14,7 @@ class EntrepriseCRUDViewTests(TestCase):
             email="gerant.test@gmail.com",
             roles="chargeur",
         )
-        self.user.set_password("Password123!")
+        self.user.set_password(TEST_PASSWORD)
         self.user.save()
 
         self.user2 = Utilisateur(
@@ -19,7 +22,7 @@ class EntrepriseCRUDViewTests(TestCase):
             email="gerant.test2@gmail.com",
             roles="transporteur",
         )
-        self.user2.set_password("Password123!")
+        self.user2.set_password(TEST_PASSWORD)
         self.user2.save()
 
         self.entreprise = Entreprise.objects.create(
@@ -87,6 +90,21 @@ class EntrepriseCRUDViewTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertFalse(Entreprise.objects.filter(pk=self.entreprise.pk).exists())
+
+    def test_other_manager_cannot_update_or_delete_entreprise(self):
+        self.client.force_login(self.user2)
+
+        update_response = self.client.get(
+            reverse('entreprises:update', args=[self.entreprise.pk])
+        )
+        delete_response = self.client.post(
+            reverse('entreprises:delete', args=[self.entreprise.pk])
+        )
+
+        self.assertEqual(update_response.status_code, 404)
+        self.assertEqual(delete_response.status_code, 404)
+        self.assertTrue(Entreprise.objects.filter(pk=self.entreprise.pk).exists())
+
 
     def test_enterprise_pages_require_login(self):
         protected_urls = [

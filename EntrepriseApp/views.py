@@ -65,6 +65,9 @@ class EntrepriseUpdateView(LoginRequiredMixin, UpdateView):
     template_name = 'entreprises/form.html'
     success_url = reverse_lazy('entreprises:list')
 
+    def get_queryset(self):
+        return Entreprise.objects.filter(gerant=self.request.user)
+
 
 class EntrepriseDeleteView(LoginRequiredMixin, DeleteView):
     model = Entreprise
@@ -72,6 +75,9 @@ class EntrepriseDeleteView(LoginRequiredMixin, DeleteView):
     template_name = 'entreprises/confirm_delete.html'
     success_url = reverse_lazy('entreprises:list')
     context_object_name = 'entreprise'
+
+    def get_queryset(self):
+        return Entreprise.objects.filter(gerant=self.request.user)
 
     def form_valid(self, form):
         messages.success(self.request, f"Entreprise {self.object.raison_sociale} supprimée.")

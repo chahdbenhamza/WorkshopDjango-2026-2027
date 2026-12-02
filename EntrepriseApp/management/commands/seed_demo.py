@@ -1,4 +1,5 @@
 from decimal import Decimal
+import os
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -26,12 +27,35 @@ class Command(BaseCommand):
                     first_name=first_name,
                     last_name=last_name,
                 )
-                u.set_password("Admin1234!")
+                seed_password = os.environ.get('SEED_TEST_PASSWORD')
+                if seed_password:
+                    u.set_password(seed_password)
+                else:
+                    u.set_unusable_password()
                 u.save()
             return u
 
         with transaction.atomic():
             # 1. Utilisateurs
+            u_chargeur_a = get_or_create_user(
+                "chargeur_a", "chargeur.a@gmail.com", "chargeur", "+21621000001", "Ahmed", "Chargeur"
+            )
+            u_chargeur_b = get_or_create_user(
+                "chargeur_b", "chargeur.b@gmail.com", "chargeur", "+21621000002", "Sonia", "Chargeur"
+            )
+            u_transporteur_a = get_or_create_user(
+                "transporteur_a", "transporteur.a@gmail.com", "transporteur", "+21621000003", "Karim", "Transporteur"
+            )
+            u_transporteur_b = get_or_create_user(
+                "transporteur_b", "transporteur.b@gmail.com", "transporteur", "+21621000004", "Nader", "Transporteur"
+            )
+            u_admin_a = get_or_create_user(
+                "admin_a", "admin.a@gmail.com", " admin", "+21621000005", "Admin", "TransConnect"
+            )
+            u_admin_a.is_staff = True
+            u_admin_a.is_superuser = True
+            u_admin_a.save(update_fields=['is_staff', 'is_superuser'])
+
             u_chargeur = get_or_create_user(
                 "chargeur_seed", "chargeur.seed@gmail.com", "chargeur", "+21620000001", "Sami", "Chargeur"
             )
@@ -43,6 +67,38 @@ class Command(BaseCommand):
             )
 
             # 2. Entreprises
+            if not Entreprise.objects.filter(gerant=u_chargeur_a).exists():
+                Entreprise.objects.create(
+                    gerant=u_chargeur_a,
+                    raison_sociale="Chargeur A SA",
+                    matricule_fiscal="4444444DAM004",
+                    type_entreprise="chargeur",
+                    adresse="Zone industrielle Chargeur A, 1000 Tunis, Tunisie",
+                )
+            if not Entreprise.objects.filter(gerant=u_chargeur_b).exists():
+                Entreprise.objects.create(
+                    gerant=u_chargeur_b,
+                    raison_sociale="Chargeur B SA",
+                    matricule_fiscal="5555555DAM005",
+                    type_entreprise="chargeur",
+                    adresse="Zone industrielle Chargeur B, 1000 Tunis, Tunisie",
+                )
+            if not Entreprise.objects.filter(gerant=u_transporteur_a).exists():
+                Entreprise.objects.create(
+                    gerant=u_transporteur_a,
+                    raison_sociale="Transporteur A SA",
+                    matricule_fiscal="6666666EAM006",
+                    type_entreprise="transporteur",
+                    adresse="Zone industrielle Transporteur A, 1000 Tunis, Tunisie",
+                )
+            if not Entreprise.objects.filter(gerant=u_transporteur_b).exists():
+                Entreprise.objects.create(
+                    gerant=u_transporteur_b,
+                    raison_sociale="Transporteur B SA",
+                    matricule_fiscal="7777777EAM007",
+                    type_entreprise="transporteur",
+                    adresse="Zone industrielle Transporteur B, 1000 Tunis, Tunisie",
+                )
             ent_chargeur = Entreprise.objects.filter(gerant=u_chargeur).first()
             if not ent_chargeur:
                 ent_chargeur = Entreprise.objects.create(

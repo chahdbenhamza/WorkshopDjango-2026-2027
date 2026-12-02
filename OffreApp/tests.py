@@ -4,12 +4,16 @@ from django.contrib.admin.sites import AdminSite
 from django.test import TestCase, Client, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from EntrepriseApp.models import Utilisateur, Entreprise
 from ExpeditionApp.models import Expedition
 from OffreApp.admin import OffreAdmin, exporter_offres_csv
 from OffreApp.models import Offre
 from VehiculesApp.models import Vehicule
+
+
+TEST_PASSWORD = get_random_string(24)
 
 
 class OffreAdminTests(TestCase):
@@ -19,7 +23,7 @@ class OffreAdminTests(TestCase):
             email="chargeur.u@gmail.com",
             roles="chargeur",
         )
-        self.user_chargeur.set_password("Admin1234!")
+        self.user_chargeur.set_password(TEST_PASSWORD)
         self.user_chargeur.save()
 
         self.chargeur = Entreprise.objects.create(
@@ -35,7 +39,7 @@ class OffreAdminTests(TestCase):
             email="transp.u@gmail.com",
             roles="transporteur",
         )
-        self.user_transp.set_password("Admin1234!")
+        self.user_transp.set_password(TEST_PASSWORD)
         self.user_transp.save()
 
         self.transporteur = Entreprise.objects.create(
@@ -71,7 +75,7 @@ class OffreAdminTests(TestCase):
             is_staff=True,
             is_superuser=True,
         )
-        self.admin_user.set_password("Admin1234!")
+        self.admin_user.set_password(TEST_PASSWORD)
         self.admin_user.save()
 
         self.client = Client()
@@ -141,7 +145,7 @@ class OffreCRUDViewTests(TestCase):
             email="ch.offre@gmail.com",
             roles="chargeur",
         )
-        self.user_ch.set_password("Password123!")
+        self.user_ch.set_password(TEST_PASSWORD)
         self.user_ch.save()
 
         self.chargeur = Entreprise.objects.create(
@@ -156,7 +160,7 @@ class OffreCRUDViewTests(TestCase):
             email="tr.offre@gmail.com",
             roles="transporteur",
         )
-        self.user_tr.set_password("Password123!")
+        self.user_tr.set_password(TEST_PASSWORD)
         self.user_tr.save()
         self.transporteur = Entreprise.objects.create(
             gerant=self.user_tr,

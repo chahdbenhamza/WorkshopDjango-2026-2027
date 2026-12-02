@@ -9,7 +9,7 @@ class Expedition(models.Model):
     ville_arrive=models.CharField(max_length=20)
     date_souhaitée=models.DateTimeField()
     poid_kg=models.DecimalField(decimal_places=2,max_digits=10)
-    statut=models.CharField(max_length=10,choices=[('publiee','publiee'),('Attribue','attribue'),('en_cours',"En_cours"),('livrée','Livrée'),('Annulée','annulée')],default='publiée')
+    statut=models.CharField(max_length=10,choices=[('publiee','Publiée'),('Attribue','Attribuée'),('en_cours','En cours'),('livrée','Livrée'),('Annulée','Annulée')],default='publiee')
     entreprise=models.ForeignKey(Entreprise, on_delete=models.CASCADE, related_name='expeditions')
     created_at=models.DateTimeField(auto_now_add=True)
     description=models.CharField(max_length=100)

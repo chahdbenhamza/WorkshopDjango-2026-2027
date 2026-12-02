@@ -9,9 +9,11 @@
         <h1>Offres de transport</h1>
         <p class="muted">Consultez les propositions tarifaires déposées par les transporteurs.</p>
     </div>
-    <a class="button button-primary" href="{% url 'offres:create' %}">
-        <span aria-hidden="true">＋</span> Déposer une offre
-    </a>
+    {% if user.is_authenticated and user.entreprise.type_entreprise == 'transporteur' %}
+        <a class="button button-primary" href="{% url 'offres:create' %}">
+            <span aria-hidden="true">＋</span> Déposer une offre
+        </a>
+    {% endif %}
 </section>
 
 {% if offres %}
@@ -32,8 +34,10 @@
             <div><dt>Date</dt><dd>{{ offre.date_proposition|date:"d/m/Y" }}</dd></div>
         </dl>
         <div class="card-actions">
-            <a class="button button-secondary" href="{% url 'offres:update' offre.pk %}">Modifier</a>
-            <a class="button button-danger" href="{% url 'offres:delete' offre.pk %}">Supprimer</a>
+            {% if user.is_authenticated and user.entreprise.type_entreprise == 'transporteur' and offre.transporteur_id == user.entreprise.pk %}
+                <a class="button button-secondary" href="{% url 'offres:update' offre.pk %}">Modifier</a>
+                <a class="button button-danger" href="{% url 'offres:delete' offre.pk %}">Supprimer</a>
+            {% endif %}
         </div>
     </article>
     {% endfor %}
@@ -43,7 +47,9 @@
     <span class="empty-icon" aria-hidden="true">🏷️</span>
     <h2>Aucune offre pour le moment</h2>
     <p>Déposez une première offre sur une expédition publiée.</p>
-    <a class="button button-primary" href="{% url 'offres:create' %}">Déposer une offre</a>
+    {% if user.is_authenticated and user.entreprise.type_entreprise == 'transporteur' %}
+        <a class="button button-primary" href="{% url 'offres:create' %}">Déposer une offre</a>
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}

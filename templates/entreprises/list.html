@@ -31,8 +31,10 @@
             <div><dt>Adresse</dt><dd>{{ ent.adresse }}</dd></div>
         </dl>
         <div class="card-actions">
-            <a class="button button-secondary" href="{% url 'entreprises:update' ent.pk %}">Modifier</a>
-            <a class="button button-danger" href="{% url 'entreprises:delete' ent.pk %}">Supprimer</a>
+            {% if ent.gerant_id == user.pk %}
+                <a class="button button-secondary" href="{% url 'entreprises:update' ent.pk %}">Modifier</a>
+                <a class="button button-danger" href="{% url 'entreprises:delete' ent.pk %}">Supprimer</a>
+            {% endif %}
         </div>
     </article>
     {% endfor %}

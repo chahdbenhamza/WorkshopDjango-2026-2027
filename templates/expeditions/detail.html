@@ -70,9 +70,13 @@
 
 <div class="card-actions" style="margin-top: 24px;">
     {% if user.is_authenticated %}
-        <a class="button button-primary" href="{% url 'offres:create' %}">Proposer une offre</a>
-        <a class="button button-secondary" href="{% url 'expeditions:update' expedition.pk %}">Modifier</a>
-        <a class="button button-danger" href="{% url 'expeditions:delete' expedition.pk %}">Supprimer</a>
+        {% if user.entreprise.type_entreprise == 'transporteur' %}
+            <a class="button button-primary" href="{% url 'offres:create' %}">Proposer une offre</a>
+        {% endif %}
+        {% if user.entreprise.type_entreprise == 'chargeur' and expedition.entreprise_id == user.entreprise.pk %}
+            <a class="button button-secondary" href="{% url 'expeditions:update' expedition.pk %}">Modifier</a>
+            <a class="button button-danger" href="{% url 'expeditions:delete' expedition.pk %}">Supprimer</a>
+        {% endif %}
     {% endif %}
     <a class="button button-secondary" href="{% url 'expeditions:liste_expeditions' %}">Retour à la liste</a>
 </div>

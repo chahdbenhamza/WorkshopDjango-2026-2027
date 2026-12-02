@@ -55,6 +55,7 @@
             </a>
             {% if user.is_authenticated %}
                 <p class="nav-welcome">Bienvenue, {{ user.username }} !</p>
+                <a href="{% url 'password_change' %}">Changer mon mot de passe</a>
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}
                     <button class="button button-secondary" type="submit">Déconnexion</button>

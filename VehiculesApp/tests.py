@@ -1,7 +1,10 @@
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.utils.crypto import get_random_string
 from EntrepriseApp.models import Utilisateur, Entreprise
 from VehiculesApp.models import Vehicule
+
+TEST_PASSWORD = get_random_string(24)
 
 
 class VehiculeCRUDViewTests(TestCase):
@@ -12,7 +15,7 @@ class VehiculeCRUDViewTests(TestCase):
             email="transp.test@gmail.com",
             roles="transporteur",
         )
-        self.user.set_password("Password123!")
+        self.user.set_password(TEST_PASSWORD)
         self.user.save()
 
         self.entreprise = Entreprise.objects.create(
@@ -70,7 +73,7 @@ class VehiculeCRUDViewTests(TestCase):
             email="autre.transp@gmail.com",
             roles="transporteur",
         )
-        autre_user.set_password("Password123!")
+        autre_user.set_password(TEST_PASSWORD)
         autre_user.save()
         Entreprise.objects.create(
             gerant=autre_user,

@@ -4,10 +4,14 @@ from django.contrib.admin.sites import AdminSite
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from EntrepriseApp.models import Utilisateur, Entreprise
 from ExpeditionApp.admin import ExpeditionAdmin, EnRetardFilter
 from ExpeditionApp.models import Expedition
+
+
+TEST_PASSWORD = get_random_string(24)
 
 
 class ExpeditionAdminTests(TestCase):
@@ -17,7 +21,7 @@ class ExpeditionAdminTests(TestCase):
             email="chargeur.test@gmail.com",
             roles="chargeur",
         )
-        self.user_chargeur.set_password("Admin1234!")
+        self.user_chargeur.set_password(TEST_PASSWORD)
         self.user_chargeur.save()
 
         self.chargeur = Entreprise.objects.create(
@@ -35,7 +39,7 @@ class ExpeditionAdminTests(TestCase):
             is_staff=True,
             is_superuser=True,
         )
-        self.admin_user.set_password("Admin1234!")
+        self.admin_user.set_password(TEST_PASSWORD)
         self.admin_user.save()
 
         self.client = Client()
@@ -121,7 +125,7 @@ class ExpeditionCRUDViewTests(TestCase):
             email="chargeur.crud@gmail.com",
             roles="chargeur",
         )
-        self.user.set_password("Password123!")
+        self.user.set_password(TEST_PASSWORD)
         self.user.save()
         self.entreprise = Entreprise.objects.create(
             gerant=self.user,
@@ -206,7 +210,7 @@ class ExpeditionCRUDViewTests(TestCase):
             email="autre.chargeur@gmail.com",
             roles="chargeur",
         )
-        autre_user.set_password("Password123!")
+        autre_user.set_password(TEST_PASSWORD)
         autre_user.save()
         Entreprise.objects.create(
             gerant=autre_user,

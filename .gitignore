@@ -12,3 +12,4 @@ env/
 
 # Local database and environment settings
 chahd.sqlite3
+.env
