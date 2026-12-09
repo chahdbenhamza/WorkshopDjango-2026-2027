@@ -11,3 +11,8 @@ dependencies = [
     "djangorestframework-simplejwt>=5.5",
     "python-dotenv>=1.1",
 ]
+
+[tool.uv.workspace]
+members = [
+    "demoA2A",
+]
