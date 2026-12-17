@@ -106,6 +106,35 @@ class ExpeditionAPISecurityTests(TestCase):
         expedition = Expedition.objects.get(description='Test chargeur')
         self.assertEqual(expedition.entreprise, self.entreprise_a)
 
+    def test_create_rejects_invalid_expedition_business_fields(self):
+        self.client.force_authenticate(self.chargeur_a)
+        valid_payload = {
+            'ville_depart': 'Tunis',
+            'ville_arrive': 'Sfax',
+            'date_souhaitée': (timezone.now() + timedelta(days=2)).isoformat(),
+            'poid_kg': '50.00',
+            'description': 'Validation partagée REST',
+        }
+        invalid_payloads = [
+            {
+                **valid_payload,
+                'ville_arrive': 'tunis',
+            },
+            {
+                **valid_payload,
+                'date_souhaitée': (timezone.now() - timedelta(days=1)).isoformat(),
+            },
+            {
+                **valid_payload,
+                'poid_kg': '0.00',
+            },
+        ]
+
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                response = self.client.post(self.list_url, payload, format='json')
+                self.assertEqual(response.status_code, 400)
+
     def test_owner_can_patch_but_other_chargeur_gets_403(self):
         own_url = reverse('expedition-detail', args=[self.expedition_a.pk])
         other_url = reverse('expedition-detail', args=[self.expedition_b.pk])

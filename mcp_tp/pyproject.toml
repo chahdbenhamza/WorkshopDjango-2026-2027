@@ -1,14 +1,19 @@
 [project]
 name = "mcp-tp"
 version = "0.1.0"
-description = "Add your description here"
+description = "JWT-authenticated MCP server for the TransConnect Django project"
 readme = "README.md"
 authors = [
     { name = "ChahdBhamza", email = "benhamzachahd6@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "django>=5.2,<6",
+    "django-filter>=26.2",
+    "djangorestframework>=3.18.3,<4",
+    "djangorestframework-simplejwt>=5.5,<6",
     "mcp>=2.3,<3",
+    "python-dotenv>=1.1",
 ]
 
 [project.scripts]
