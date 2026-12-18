@@ -2,16 +2,22 @@
 
 Crée (sans doublon si on relance la commande) :
   - le chargeur « Dattes du Jérid » (compte jerid) ;
-  - le transporteur « Sahel Transport » (compte sahel) : camionnette 1 500 kg
-    et semi-remorque 24 000 kg ;
+  - le transporteur « Sahel Transport » (compte sahel) : camionnette 1 500 kg,
+    semi-remorque 24 000 kg et (partie 2) camion porteur 12 000 kg ;
   - le transporteur « Cap Bon Logistique » (compte capbon) : fourgon 3 500 kg
-    et camion porteur 12 000 kg (utile pour la partie 2) ;
+    et camion porteur 12 000 kg ;
   - des expéditions publiées couvrant les scénarios du bloc 4.
 
 Mot de passe des comptes : variable SEED_TEST_PASSWORD (sinon inutilisable).
 
     $env:SEED_TEST_PASSWORD = "Passw0rd!2026"
     uv run python manage.py seed_agents_demo
+
+Partie 2 : un transporteur ne peut proposer qu'une offre par expédition, donc
+chaque appel d'offres a besoin d'une expédition neuve (7,5 t, que Sahel et
+Cap Bon peuvent transporter) :
+
+    uv run python manage.py seed_agents_demo --nouvelle-expedition
 """
 
 import os
@@ -40,6 +46,9 @@ VEHICULES = {
     "sahel": [
         ("123 TUN 4567", "camionnette", 1500),
         ("124 TUN 1001", "semi_remorque", 24000),
+        # Partie 2 : sans camion porteur, Sahel n'aurait aucune plage de poids
+        # commune avec Cap Bon (règle Offre.clean()), donc pas d'appel d'offres.
+        ("125 TUN 7500", "camion_porteur", 12000),
     ],
     "capbon": [
         ("201 TUN 3500", "fourgon", 3500),
@@ -59,6 +68,13 @@ EXPEDITIONS = [
 
 class Command(BaseCommand):
     help = "Comptes, véhicules et expéditions du workshop Agents A2A."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--nouvelle-expedition",
+            action="store_true",
+            help="Crée en plus une expédition neuve de 7,5 t (appel d'offres, partie 2).",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -113,6 +129,20 @@ class Command(BaseCommand):
                 f"{expedition.reference}  {depart} -> {arrivee}  "
                 f"{poids} kg  ({expedition.statut})"
             )
+
+        if options["nouvelle_expedition"]:
+            expedition = Expedition.objects.create(
+                ville_depart="Tozeur",
+                ville_arrive="Sfax",
+                date_souhaitée=date,
+                poid_kg=Decimal("7500"),
+                description="[A2A partie 2] Dattes, appel d'offres 7,5 t",
+                entreprise=entreprises["jerid"],
+            )
+            self.stdout.write(self.style.SUCCESS(
+                f"Nouvelle expédition pour l'appel d'offres : {expedition.reference}"
+                "  Tozeur -> Sfax  7500 kg"
+            ))
 
         if not mot_de_passe:
             self.stdout.write(self.style.WARNING(

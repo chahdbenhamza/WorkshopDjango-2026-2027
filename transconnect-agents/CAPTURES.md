@@ -1,4 +1,9 @@
-# Captures d'écran – Agents A2A TransConnect (partie 1)
+# Captures d'écran – Agents A2A TransConnect
+
+- [Partie 1 – les cinq scénarios](#mise-en-place)
+- [Partie 2 – appel d'offres](#partie-2--appel-doffres)
+
+# Partie 1 – Scénarios
 
 Essai du 18/12/2026, sur la base du projet après `seed_agents_demo`.
 Expéditions de test :
@@ -115,3 +120,45 @@ Remarque : l'avertissement `VIRTUAL_ENV ... does not match` visible sur les
 captures est sans effet. Le venv du projet Django était activé dans le
 terminal, et `uv` utilise bien celui de `transconnect-agents`. Pour le faire
 disparaître, tapez `deactivate` avant de lancer les agents.
+
+---
+
+# Partie 2 – Appel d'offres
+
+Trois agents lancés : Sahel Transport (port 9101, 80 TND + 0,09 TND/kg),
+Cap Bon Logistique (port 9102, 80 TND + 0,08 TND/kg) et l'agent Chargeur
+`agent_chargeur_multi.py`. Les deux transporteurs exigent la clé `AGENT_CLE`,
+que le chargeur envoie dans l'en-tête `Authorization: Bearer`.
+
+Expédition neuve `EXP-26-00018` (Tozeur → Sfax, 7 500 kg), créée avec
+`seed_agents_demo --nouvelle-expedition` : un transporteur ne peut proposer
+qu'une offre par expédition.
+
+## Appel d'offres avec deux transporteurs
+
+```
+uv run python agent_chargeur_multi.py EXP-26-00018 --budget 900
+```
+
+![Appel d'offres avec deux transporteurs](captures_workshop_A2A_partie2/01_appel_offres_deux_transporteurs.png)
+
+Les deux devis sont demandés en parallèle : Sahel Transport **755,0 TND**
+(80 + 0,09 × 7 500) et Cap Bon Logistique **680,0 TND** (80 + 0,08 × 7 500). Les
+deux sont cohérents et dans le budget de 900 TND. Le chargeur retient le moins
+cher et répond « oui » à Cap Bon : l'offre est déposée sur TransConnect
+(`TASK_STATE_COMPLETED`). Il répond « non » à Sahel, dont la tâche se termine
+en `TASK_STATE_CANCELED` au lieu de rester en `input-required`.
+**Retenu : Agent Cap Bon Logistique.**
+
+## Appel d'offres sans transporteur dans le budget
+
+```
+uv run python agent_chargeur_multi.py EXP-26-00018 --budget 500
+```
+
+![Appel d'offres sans transporteur dans le budget](captures_workshop_A2A_partie2/02_appel_offres_hors_budget.png)
+
+Les mêmes devis (755,0 et 680,0 TND) dépassent tous les deux le budget de
+500 TND. Le chargeur répond « non » aux deux agents : les deux tâches se
+terminent en `TASK_STATE_CANCELED` et aucune offre n'est déposée.
+**Retenu : aucun transporteur dans le budget.**

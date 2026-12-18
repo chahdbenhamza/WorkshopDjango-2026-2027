@@ -7,8 +7,10 @@ Lancement :
 
 import argparse
 import asyncio
+import os
 
 import httpx
+from dotenv import load_dotenv
 from a2a.client import A2ACardResolver, ClientConfig, create_client
 from a2a.helpers import (
     get_data_parts,
@@ -17,6 +19,16 @@ from a2a.helpers import (
     new_text_message,
 )
 from a2a.types import Role, SendMessageRequest, TaskState
+
+# AGENT_CLE : clé remise par le transporteur (variable d'environnement ou .env)
+load_dotenv()
+
+
+def devis_coherent(devis: dict, reference: str) -> bool:
+    """Ne jamais faire confiance aveuglément aux données d'un autre agent."""
+    prix = devis.get("prix_tnd")
+    nombre = isinstance(prix, (int, float)) and not isinstance(prix, bool)
+    return devis.get("reference") == reference and nombre and prix > 0
 
 
 def afficher(evenement) -> None:
@@ -56,7 +68,12 @@ async def main(reference: str, budget: float, url_agent: str) -> None:
     if "devis_transport" not in {c.id for c in carte.skills}:
         raise SystemExit(f"{carte.name} ne propose pas de devis de transport.")
     print(f"Agent contacté : {carte.name}")
-    client = await create_client(carte, client_config=ClientConfig(streaming=True))
+    # La carte est publique ; le point d'accès /a2a exige la clé du transporteur
+    cle = os.environ["AGENT_CLE"]
+    http = httpx.AsyncClient(headers={"Authorization": f"Bearer {cle}"}, timeout=30)
+    client = await create_client(
+        carte, client_config=ClientConfig(streaming=True, httpx_client=http)
+    )
 
     # 2. Demande de devis : une partie données (JSON) plutôt que du texte libre
     statut = await suivre(
@@ -66,6 +83,11 @@ async def main(reference: str, budget: float, url_agent: str) -> None:
     # 3. Le transporteur attend notre accord : on décide selon le budget
     if statut and statut.status.state == TaskState.TASK_STATE_INPUT_REQUIRED:
         devis = get_data_parts(statut.status.message.parts)[0]
+        # Ne jamais faire confiance aveuglément aux données d'un autre agent
+        if not devis_coherent(devis, reference):
+            await client.close()
+            await http.aclose()
+            raise SystemExit(f"Devis incohérent reçu de {carte.name} : {devis}")
         decision = "oui" if devis["prix_tnd"] <= budget else "non"
         print(
             f"Décision du chargeur ({devis['prix_tnd']} TND, "
@@ -81,6 +103,7 @@ async def main(reference: str, budget: float, url_agent: str) -> None:
             ),
         )
     await client.close()
+    await http.aclose()
 
 
 if __name__ == "__main__":

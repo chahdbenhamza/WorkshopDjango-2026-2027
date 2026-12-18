@@ -15,6 +15,9 @@ import re
 import httpx2
 import uvicorn
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import JSONResponse
 
 from a2a.helpers import (
     get_data_parts,
@@ -27,11 +30,21 @@ from a2a.server.events import EventQueue
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
+from a2a.types import (
+    AgentCapabilities,
+    AgentCard,
+    AgentInterface,
+    AgentSkill,
+    HTTPAuthSecurityScheme,
+    SecurityRequirement,
+    SecurityScheme,
+    StringList,
+)
 from mcp.shared.exceptions import MCPError
 
-from transconnect import connexion_mcp
+from transconnect import connexion_mcp  # charge aussi le fichier .env
 
+CLE_AGENT = os.environ["AGENT_CLE"]  # clé remise aux chargeurs partenaires
 NOM = os.environ.get("AGENT_NOM", "Sahel Transport")
 PORT = int(os.environ.get("AGENT_PORT", "9101"))
 URL = f"http://127.0.0.1:{PORT}"
@@ -63,6 +76,19 @@ CARTE = AgentCard(
         ),
     ],
     capabilities=AgentCapabilities(streaming=True),
+    # La carte reste publique : elle annonce seulement QUEL identifiant
+    # le point d'accès /a2a exige (A2A s'appuie sur l'authentification HTTP).
+    security_schemes={
+        "cle_agent": SecurityScheme(
+            http_auth_security_scheme=HTTPAuthSecurityScheme(
+                scheme="bearer",
+                description="Clé remise par le transporteur à ses partenaires.",
+            )
+        )
+    },
+    security_requirements=[
+        SecurityRequirement(schemes={"cle_agent": StringList()})
+    ],
     default_input_modes=["application/json", "text/plain"],
     default_output_modes=["application/json", "text/plain"],
     skills=[
@@ -234,11 +260,25 @@ gestionnaire = DefaultRequestHandler(
     agent_card=CARTE,
 )
 
+class VerifierCle(BaseHTTPMiddleware):
+    """La carte reste publique ; le point d'accès /a2a exige la clé."""
+
+    async def dispatch(self, request, call_next):
+        protege = request.url.path.startswith("/a2a")
+        cle = request.headers.get("authorization")
+        if protege and cle != f"Bearer {CLE_AGENT}":
+            return JSONResponse(
+                {"detail": "Clé d'agent absente ou invalide."}, status_code=401
+            )
+        return await call_next(request)
+
+
 app = Starlette(
     routes=[
         *create_agent_card_routes(CARTE),
         *create_jsonrpc_routes(gestionnaire, rpc_url="/a2a"),
-    ]
+    ],
+    middleware=[Middleware(VerifierCle)],
 )
 
 if __name__ == "__main__":
