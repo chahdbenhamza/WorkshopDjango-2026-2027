@@ -1,0 +1,9 @@
+# Secrets : jeton refresh et identifiants de l'entreprise
+.env
+.env.*
+!.env.example
+login.json
+login*.json
+
+.venv/
+__pycache__/

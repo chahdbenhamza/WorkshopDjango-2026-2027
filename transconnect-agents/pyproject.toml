@@ -1,0 +1,15 @@
+[project]
+name = "transconnect-agents"
+version = "0.1.0"
+description = "Agents A2A (chargeur et transporteur) de TransConnect, branchés sur le serveur MCP"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "a2a-sdk[http-server]>=1.4,<2",
+    "mcp>=2.3,<3",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.58.0",
+]
+
+[tool.uv]
+package = false
